@@ -240,12 +240,13 @@ async function prepareBlueskyCard(card) {
 export async function postBluesky(account, draft) {
   const collection = "app.bsky.feed.post";
   const query = new URLSearchParams({ repo: account.did, collection, rkey: draft.rkey });
+  // Retry drafts from earlier versions with their original text and record key.
+  const { text, facets } = draft.blueskyPost ?? blueskyPostContent(draft.text, false);
   const record = {
     $type: collection,
-    text: draft.text,
+    text,
     createdAt: draft.createdAt,
   };
-  const facets = linkFacets(draft.text);
   if (facets.length) record.facets = facets;
   const card = draft.blueskyCard ? await prepareBlueskyCard(draft.blueskyCard) : null;
 
@@ -360,12 +361,31 @@ export function blueskyLength(text) {
   return { characters: graphemes(text), bytes: encoder.encode(text).length };
 }
 
-export function linkFacets(text) {
-  return Array.from(links(text), ({ value, index }) => {
-    const byteStart = encoder.encode(text.slice(0, index)).length;
-    return {
-      index: { byteStart, byteEnd: byteStart + encoder.encode(value).length },
+function blueskyLinkLabel(value) {
+  const url = new URL(value);
+  if (url.username || url.password) return value;
+  const path = url.pathname === "/" ? "" : url.pathname;
+  const suffix = path + url.search + url.hash;
+  const label = suffix.length <= 15 ? suffix : `${suffix.slice(0, 13)}...`;
+  return url.host + label;
+}
+
+export function blueskyPostContent(text, shortenLinks = true) {
+  const facets = [];
+  let offset = 0;
+  let byteEnd = 0;
+  let output = "";
+  for (const { value, index } of links(text)) {
+    const preceding = text.slice(offset, index);
+    const label = shortenLinks ? blueskyLinkLabel(value) : value;
+    const byteStart = byteEnd + encoder.encode(preceding).length;
+    byteEnd = byteStart + encoder.encode(label).length;
+    facets.push({
+      index: { byteStart, byteEnd },
       features: [{ $type: "app.bsky.richtext.facet#link", uri: value }],
-    };
-  });
+    });
+    output += preceding + label;
+    offset = index + value.length;
+  }
+  return { text: output + text.slice(offset), facets };
 }

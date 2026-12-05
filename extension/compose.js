@@ -1,6 +1,6 @@
 import {
-  accountHandle, accountId, blueskyLength, commentPositionKey, editorKey, firstPostLink, getAccounts, hasPostLink,
-  legacyEditorKey, mastodonLength, pageEditorKey, pageSubmissionKey, recordKey,
+  accountHandle, accountId, blueskyLength, blueskyPostContent, commentPositionKey, editorKey,
+  firstPostLink, getAccounts, hasPostLink, legacyEditorKey, mastodonLength, pageEditorKey, pageSubmissionKey, recordKey,
   services, submissionKey, webExtension,
 } from "./services.js";
 
@@ -307,9 +307,12 @@ function render() {
   const mastodonCount = mastodonLength(text, accounts.mastodon?.urlLength ?? 23);
   byId("mastodon-count").textContent = `Mastodon 約 ${mastodonCount} / ${mastodonLimit}`;
   byId("mastodon-count").classList.toggle("over-limit", mastodonCount > mastodonLimit);
-  const { characters, bytes } = blueskyLength(text);
+  const blueskyText = draft ? (draft.blueskyPost?.text ?? draft.text) : blueskyPostContent(text).text;
+  const { characters, bytes } = blueskyLength(blueskyText);
   const blueskyOverLimit = characters > 300 || bytes > 3000;
-  byId("bluesky-count").textContent = `Bluesky ${characters} / 300${bytes > 3000 ? `（${bytes} / 3000 バイト）` : ""}`;
+  const byteNote = bytes > 3000 ? `（${bytes} / 3000 バイト）` : "";
+  const linkNote = blueskyText !== text ? "（リンク短縮後）" : "";
+  byId("bluesky-count").textContent = `Bluesky ${characters} / 300${byteNote}${linkNote}`;
   byId("bluesky-count").classList.toggle("over-limit", blueskyOverLimit);
 
   const remaining = selected.filter((name) => !draft?.results[name]?.ok);
@@ -384,13 +387,16 @@ byId("composer").addEventListener("submit", (event) => {
   if (publish.disabled || publish.hidden) return;
   if (draft) return changeSubmission("retry", { id: draft.id });
   const selected = activeTargets();
+  const text = body.value.trim();
+  const sendsToBluesky = selected.includes("bluesky");
   return changeSubmission("publish", { draft: {
     id: crypto.randomUUID(),
     rkey: recordKey(),
     createdAt: new Date().toISOString(),
-    text: body.value.trim(),
+    text,
     visibility: visibility.value,
-    blueskyCard: selected.includes("bluesky") ? makeCard(body.value.trim()) : null,
+    blueskyPost: sendsToBluesky ? blueskyPostContent(text) : null,
+    blueskyCard: sendsToBluesky ? makeCard(text) : null,
     targets: selected,
     accounts: Object.fromEntries(selected.map((name) => [name, accountId(name, accounts[name])])),
     results: {},
