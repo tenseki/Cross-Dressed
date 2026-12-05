@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>接続設定 · Cross Dressed</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header><h1>接続設定</h1></header>
+  <section id="settings" aria-label="アカウント">
+    <form id="mastodon-settings">
+      <h2>Mastodon</h2>
+      <p id="mastodon-account"></p>
+      <div id="mastodon-registration" hidden>
+        <label for="mastodon-server">サーバー</label>
+        <input id="mastodon-server" placeholder="mastodon.social" autocomplete="url" autocapitalize="off" spellcheck="false">
+        <button id="mastodon-connect" type="button">認証に進む</button>
+      </div>
+      <button id="mastodon-disconnect" type="button" hidden>接続を解除</button>
+      <div id="mastodon-authorization" hidden>
+        <p>接続先 <strong id="mastodon-authorization-server"></strong></p>
+        <button id="mastodon-auth-link" type="button">認証ページを別タブで開く</button>
+        <p>サーバーに表示されたコードをコピーし、この設定タブに戻って貼り付けてください。</p>
+        <label for="mastodon-code">認証コード</label>
+        <input id="mastodon-code" autocomplete="off" spellcheck="false">
+        <button type="submit">接続する</button>
+        <button id="mastodon-change-server" type="button">接続先を変更</button>
+      </div>
+      <p id="mastodon-settings-message" role="status"></p>
+    </form>
+    <form id="bluesky-settings">
+      <h2>Bluesky</h2>
+      <p id="bluesky-account"></p>
+      <div id="bluesky-authorization">
+        <label for="bluesky-handle">ハンドル</label>
+        <input id="bluesky-handle" placeholder="example.bsky.social" autocomplete="username" spellcheck="false" required>
+        <label for="bluesky-password">アプリパスワード</label>
+        <input id="bluesky-password" type="password" autocomplete="off" required>
+        <p><a href="https://bsky.app/settings/app-passwords" target="_blank" rel="noopener noreferrer">Bluesky でアプリパスワードを発行</a></p>
+        <button type="submit">接続する</button>
+      </div>
+      <button id="bluesky-disconnect" type="button" hidden>接続を解除</button>
+      <p id="bluesky-settings-message" role="status"></p>
+    </form>
+    <div class="compose-preferences">
+      <label for="comment-position">コメントを書く位置</label>
+      <select id="comment-position" disabled>
+        <option value="before">タイトルの前</option>
+        <option value="after">URLの後</option>
+      </select>
+      <p id="comment-position-message" role="status"></p>
+    </div>
+  </section>
+
+</main>
+<script type="module" src="settings.js"></script>
+</body>
+</html>
